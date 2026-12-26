@@ -178,7 +178,8 @@
   font-size: 0.875rem;
 }
 
-.field input {
+.field input,
+.field select {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -197,6 +198,7 @@
   font-weight: 700;
 }
 
+.field-description,
 .field-price_note {
   grid-column: 1 / -1;
 }
@@ -218,4 +220,28 @@
 
 .card-actions .button-main {
   flex: 1;
+}
+
+.summary {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.summary-text {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.summary small {
+  display: block;
+  color: var(--soft);
 }

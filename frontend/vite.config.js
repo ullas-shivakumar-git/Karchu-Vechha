@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server :{
     proxy : {
-      '/listen' : 'http://localhost:8000'
+      '/listen' : 'http://localhost:8000',
+      '/nutrition' : 'http://localhost:8000',
+      '/summary' : 'http://localhost:8000'
     }
   }
 })

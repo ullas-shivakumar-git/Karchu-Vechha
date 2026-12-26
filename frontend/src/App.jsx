@@ -2,14 +2,15 @@ import { useState } from 'react'
 import './App.css'
 import VoiceBox from './components/VoiceBox'
 import OutputBox from './components/OutputBox'
-import EntryList from './components/EntryList'
-import { useEntries } from './hooks/useEntries'
+import SpendList from './components/SpendList'
+import { useSpends } from './hooks/useSpends'
+import NutritionBox from './components/NutritionBox'
 
 
 
 export default function App() {
   const [text, setText] = useState('')
-  const {entries , addEntries, changeEntry, removeEntry} = useEntries()
+  const {entries , addEntries, changeEntry, addSummary, removeEntry} = useSpends()
 
   
   function handleResults(data) {
@@ -25,11 +26,12 @@ export default function App() {
       </header>
       <VoiceBox onResult={handleResults}/>
       {text && <OutputBox text={text} onClear={() => setText('')}/>}
-
-      <EntryList
+      <NutritionBox entries={entries}/>
+      <SpendList
         entries={entries}
         onAdd={addEntries}
         onChange={changeEntry}
+        onSummary={addSummary}
         onRemove={removeEntry}
       />
     </main>

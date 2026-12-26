@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from dotenv import load_dotenv
@@ -7,8 +8,7 @@ from pydantic import ValidationError
 
 from app.schemas.entry import EntryList
 from app.utils.utils import check_ai_response
-
-
+from app.prompts import load_prompt
 
 load_dotenv()
 
@@ -18,33 +18,46 @@ CHAT_URL = "https://api.sarvam.ai/v2/chat/completions"
 
 API_KEY = os.getenv("SARVAM_API_KEY")
 
+INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 
-ENTRY_PROMPT = """You find purchases in what a person in India said.
-The speech may be in any Indian language, English, or a mix.
-Reply with only JSON in this shape:
-{"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": 60, "per_unit_cost": null, "price_note": null}]}
+async def chat(messages: list[dict], tools: list[dict]) -> tuple[dict,dict]:
+    if not API_KEY:
+        raise HTTPException(500,"SARVAM_API_KEY not set in environment variables")
 
-Rules:
-- One entry for each thing bought. If nothing was bought, entries is [].
-- item: a short English name.
-- brand: in English letters, or null if not said.
-- quantity: how many or how much, as a number, or null if not said. Half is 0.5.
-- unit: litre, kg, packet and so on, or null for things you count, like samosas.
-- amount: the total rupees, only if the person said one exact total.
-- per_unit_cost: rupees for one, only if the person said "each", "per litre" or similar.
-- price_note: if the price is a range or not exact, write it here in short English, like "25-30" or "around 200", and use null for amount and per_unit_cost. Otherwise null.
-- Never calculate or guess a price. Use null for any price not said.
-- If the person corrects themselves, use only the final price.
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                CHAT_URL,
+                headers={ "api-subscription-key": API_KEY },
+                json={
+                    "model": "sarvam-105b",
+                    "messages": messages,
+                    "tools": tools,
+                    "tool_choice": "auto",
+                    "reasoning_effort": "none",
+                    "temperature": 0,
+                    "max_tokens": 800,
+                },
+            )
+    except httpx.RequestError:
+        raise HTTPException(502,"Error Occured while making a call SARVAM API")
 
-Examples:
-"2 samosas 60 rupees" -> {"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": 60, "per_unit_cost": null, "price_note": null}]}
-"2 samosas 30 rupees each" -> {"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": null, "per_unit_cost": 30, "price_note": null}]}
-"Nandini milk, 54 a litre" -> {"entries": [{"item": "milk", "brand": "Nandini", "quantity": null, "unit": "litre", "amount": null, "per_unit_cost": 54, "price_note": null}]}
-"ate a snack for some 25-30 rupees" -> {"entries": [{"item": "snack", "brand": null, "quantity": null, "unit": null, "amount": null, "per_unit_cost": null, "price_note": "25-30"}]}"""
+    check_ai_response(response)
+    result = response.json()
+    return result["choices"][0]["message"], result.get("usage") or {}
+
+
 
 async def find_entries(text: str) -> EntryList:
     if not API_KEY:
         raise HTTPException(500,"SARVAM_API_KEY not set in environment variables")
+
+    today = datetime.now(INDIA_TIME).date()
+    SYSTEM_PROMPT = load_prompt(
+        'find_entries',
+        today=today.strftime("%A, %Y-%m-%d"),
+        yesterday=today - timedelta(days=1),
+    )
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -54,12 +67,12 @@ async def find_entries(text: str) -> EntryList:
                 json= {
                     "model": "sarvam-105b",
                     "messages": [
-                        {"role":"system","content":ENTRY_PROMPT},
+                        {"role":"system","content":SYSTEM_PROMPT},
                         {"role":"user", "content":text}
                     ],
                     "reasoning_effort": "none",
                     "temperature":0,
-                    "max_tokens": 800,
+                    "max_tokens": 1500,
                 },
             )
     except httpx.RequestError:

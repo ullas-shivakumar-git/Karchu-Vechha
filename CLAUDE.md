@@ -1,10 +1,9 @@
 # Karchu Vechha
 
-Tells a household, in its own language, when a real price story changes what it pays each month, and when it does not.
+Say what you bought, in your own language, and see what you spent and what nutrition that money bought.
 Built for the Sarvam Year-End Hackathon, Save More Money track.
 
-- Design: https://claude.ai/artifact/9ZPcLvke65wEgG9pCaaDPM
-- Diagrams and lessons from similar projects: `docs/architecture.html`
+- The plan changed on December 27, 2026: price news was removed. The old design document and `docs/architecture.html` still describe it, so do not follow them for features.
 - Deadline: 12 AM IST on December 30, 2026. December 29 is the last full day. Our own target is 6 PM on December 29.
 
 ## Track Sarvam credits (most important rule)
@@ -36,17 +35,16 @@ Sarvam documents no balance API, so we keep our own count in `SARVAM_CREDITS.md`
 
 ## Product rules
 
-- Models read words. Plain code does every sum, in whole paise.
-- Report, never predict. Every warning links to its story and shows the story's date.
-- Four answers: you will pay more, you will pay less, does not affect you, not decided yet.
-- Announced and proposed are different answers.
-- State, brand and type must fit. Drop stories from other countries.
-- Count only the shop price. If a story gives both shop and farmer prices, use the shop price and never add them. If only the farmer price changed, answer "not decided yet" with no amount.
-- Check the start date. Do not warn again about a change that the person's saved price already includes.
-- If another brand gets cheaper, answer "does not affect you" and offer a comparison. Show a saving only when both brands' prices are known, because a cut may only undo an earlier rise. The person decides whether to change brand.
-- No amount in the story means no amount in the app.
+- Models read words and choose steps. Plain code does every sum, in whole paise.
 - Nothing counts until the person confirms it.
-- Entries stay on the phone. The server never stores or logs speech, transcripts or entries.
+- No amount in the speech means no amount in the app. Keep a range like "25-30" as a note.
+- Nutrition numbers come only from our food table or USDA FoodData Central, never from the model. Show the source.
+- No weight or quantity means no nutrition figure. Ask the person, or leave it out.
+- Say what the money "bought", never what the person "ate". Families share food.
+- No diagnosis and no medical advice. Never say that someone is deficient.
+- Suggest a cheaper food only when both prices are known. The person decides.
+- The harness takes at most 5 steps. Code checks that every number in its answer came from a tool.
+- Entries stay on the phone. The server may read them to answer, but never stores or logs speech, transcripts or entries.
 
 ## Sarvam notes
 

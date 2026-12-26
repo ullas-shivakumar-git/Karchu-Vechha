@@ -1,7 +1,16 @@
 export const RUPEE = '₹'
 
+export const CATEGORIES = [
+  'Groceries', 'Eating out', 'Transport', 'Bills', 'Health',
+  'Shopping', 'Entertainment', 'Education', 'Other',
+]
+
+function today() {
+  return new Date().toLocaleDateString('en-CA') // gives YYYY-MM-DD
+}
+
 export function updateEntry(entry, field, value) {
-  const changed = { ...entry, [field]: value, confirmed: false }
+  const changed = { ...entry, [field]: value, confirmed: false, summary: '' }
   const quantity = Number(changed.quantity)
 
   if (field === 'amount') {
@@ -13,5 +22,11 @@ export function updateEntry(entry, field, value) {
 }
 
 export function newEntry(found = {}) {
-  return { ...found, id: crypto.randomUUID(), confirmed: false }
+  return {
+    ...found,
+    category: found.category ?? 'Other',
+    date_posted: found.date_posted ?? today(),
+    id: crypto.randomUUID(),
+    confirmed: false,
+  }
 }

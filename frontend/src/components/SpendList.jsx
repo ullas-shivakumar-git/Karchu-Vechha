@@ -1,16 +1,17 @@
-import EntryCard from "./EntryCard"
+import SpendCard from "./SpendCard"
 
-export default function EntryList({entries, onAdd, onChange, onRemove}) {
+export default function SpendList({entries, onAdd, onChange, onSummary, onRemove}) {
     return (
         <section className="entries">
             <h2>Your Spends</h2>
             {entries.length === 0 && <p className="hint">Nothing here yet. Record something, or add it by hand.</p>}
             <ul>
                 {entries.map((entry) => (
-                <EntryCard
+                <SpendCard
                     key = {entry.id}
                     entry = {entry}
                     onChange= {onChange}
+                    onSummary= {onSummary}
                     onRemove= { () => onRemove(entry.id)} 
                 />))}
             </ul>
