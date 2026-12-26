@@ -1,4 +1,4 @@
-# Pehle Pata
+# Karchu Vechha
 
 Tells a household, in its own language, when a real price story changes what it pays each month, and when it does not.
 Built for the Sarvam Year-End Hackathon, Save More Money track.

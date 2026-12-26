@@ -35,5 +35,57 @@
         "amount": 54
       }
     ]
+  },
+  {
+    "id": "bus-and-snack-kannada-price-range",
+    "sarvam_heard": "bus ticket 120 ಅವಾಗವಾಗ ಹಂಗೆ ತಿಂದಿದ್ದು ಒಂದು 25-30 ರೂಪಾಯಿ",
+    "entries_found": [
+      {
+        "item": "bus ticket",
+        "brand": null,
+        "amount": 120
+      },
+      {
+        "item": "snack",
+        "brand": null,
+        "amount": null
+      }
+    ]
+  },
+  {
+    "id": "two-samosas-kannada",
+    "sarvam_heard": "2 ಸಮೋಸಾ ₹60.",
+    "entries_found": [
+      {
+        "item": "samosa",
+        "brand": null,
+        "amount": 60
+      }
+    ],
+    "known_mistake": "The count, 2, was not captured"
+  },
+  {
+    "id": "samosa-and-juice-kannada",
+    "sarvam_heard": "20 ರೂಪಾಯಿ ಸಮೋಸಾ, 30 ರೂಪಾಯಿ juice.",
+    "entries_found": [
+      {
+        "item": "samosa",
+        "amount": 20,
+        "brand": null,
+        "quantity": null,
+        "unit": null,
+        "per_unit_cost": null,
+        "price_note": null
+      },
+      {
+        "item": "juice",
+        "amount": 30,
+        "brand": null,
+        "quantity": null,
+        "unit": null,
+        "per_unit_cost": null,
+        "price_note": null
+      }
+    ]
   }
 ]

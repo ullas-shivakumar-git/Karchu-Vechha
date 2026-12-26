@@ -22,14 +22,25 @@ API_KEY = os.getenv("SARVAM_API_KEY")
 ENTRY_PROMPT = """You find purchases in what a person in India said.
 The speech may be in any Indian language, English, or a mix.
 Reply with only JSON in this shape:
-{"entries": [{"item": "milk", "brand": "Nandini", "amount": 54}]}
+{"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": 60, "per_unit_cost": null, "price_note": null}]}
 
 Rules:
 - One entry for each thing bought. If nothing was bought, entries is [].
 - item: a short English name.
 - brand: in English letters, or null if not said.
-- amount: rupees as a number, or null if not said. Never guess.
-- If the person corrects themselves, use only the final amount."""
+- quantity: how many or how much, as a number, or null if not said. Half is 0.5.
+- unit: litre, kg, packet and so on, or null for things you count, like samosas.
+- amount: the total rupees, only if the person said one exact total.
+- per_unit_cost: rupees for one, only if the person said "each", "per litre" or similar.
+- price_note: if the price is a range or not exact, write it here in short English, like "25-30" or "around 200", and use null for amount and per_unit_cost. Otherwise null.
+- Never calculate or guess a price. Use null for any price not said.
+- If the person corrects themselves, use only the final price.
+
+Examples:
+"2 samosas 60 rupees" -> {"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": 60, "per_unit_cost": null, "price_note": null}]}
+"2 samosas 30 rupees each" -> {"entries": [{"item": "samosa", "brand": null, "quantity": 2, "unit": null, "amount": null, "per_unit_cost": 30, "price_note": null}]}
+"Nandini milk, 54 a litre" -> {"entries": [{"item": "milk", "brand": "Nandini", "quantity": null, "unit": "litre", "amount": null, "per_unit_cost": 54, "price_note": null}]}
+"ate a snack for some 25-30 rupees" -> {"entries": [{"item": "snack", "brand": null, "quantity": null, "unit": null, "amount": null, "per_unit_cost": null, "price_note": "25-30"}]}"""
 
 async def find_entries(text: str) -> EntryList:
     if not API_KEY:
@@ -62,6 +73,7 @@ async def find_entries(text: str) -> EntryList:
     content =  result["choices"][0]["message"]["content"] or ""
     start,end = content.find("{"), content.rfind("}")
     try:
+        print(content[start:end+1])
         return EntryList.model_validate_json(content[start:end+1])
     except ValidationError as error:
         print("Could not read the answer:", error.errors()[0]["msg"])
