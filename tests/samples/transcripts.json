@@ -1,0 +1,39 @@
+[
+  {
+    "id": "purchases-english",
+    "asked_to_say": "I buy Nandini milk, one litre a day, 54 rupees. I also fill petrol for 500 rupees every week.",
+    "sarvam_heard": "I buy Nandini milk, one litre a day, fifty-four rupees. I also buy petrol for five hundred rupees a week."
+  },
+  {
+    "id": "people-and-dates-english",
+    "asked_to_say": "I have 9,000 rupees. I owe Suresh 2,000 by the 30th. Ramesh owes me 1,500. My salary comes on the 5th.",
+    "sarvam_heard": "I have nine thousand rupees. I owe Suresh some two thousand coming thirtieth. Ramesh owes me fifteen hundred and my salary comes on fifth."
+  },
+  {
+    "id": "correction-kannada",
+    "asked_to_say": "Jio recharge ge 299 rupees, alla alla, 349 rupees aaytu. Gas cylinder ge 950 kotte.",
+    "sarvam_heard": "Jio recharge-ಗೆ 299 ಆಯಿತು ಅಲ್ಲಲ್ಲ 349 ಹಂಗೆ 1 cylinder 950."
+  },
+  {
+    "id": "correction-hindi",
+    "asked_to_say": "Jio recharge 299 ka, nahi nahi, 349 ka kiya. Gas cylinder ke 950 diye.",
+    "sarvam_heard": "JOHS के लिए 290, नहीं नहीं, 350 और cylinder के लिए 950।",
+    "actually_said": "Jio, 290, nahi nahi, 350, cylinder 950 (amounts confirmed by the speaker)",
+    "known_mistake": "Jio was heard as JOHS"
+  },
+  {
+    "id": "jio-recharge-hindi-no-keyterms",
+    "sarvam_heard": "Jio का recharge 290 है।"
+  },
+  {
+    "id": "milk-with-entries",
+    "sarvam_heard": "Nandini Milk one litre @ ₹54.",
+    "entries_found": [
+      {
+        "item": "milk",
+        "brand": "Nandini",
+        "amount": 54
+      }
+    ]
+  }
+]
