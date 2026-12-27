@@ -79,7 +79,7 @@ async def chat(messages: list[dict], tools: list[dict], temperature: float = 0) 
             **({"tools": tools, "tool_choice": "auto"} if tools else {}),
             "reasoning_effort": "none",
             "temperature": temperature,
-            "max_tokens": 800,
+            "max_tokens": 1600,  # at 800, longer code was cut in the middle
         },
     )
     result = response.json()

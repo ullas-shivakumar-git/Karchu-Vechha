@@ -1,6 +1,7 @@
 """The only way to the data. The model reads what the data means, asks for what it needs, and writes code that reads a copy of it."""
 import json
 import time
+from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -11,6 +12,7 @@ from app.harness.sandbox import run_code
 from app.schemas.entry import CATEGORIES, SavedSpend
 from app.services.run_log import note
 
+MOST_DAYS_MISSING = 7  # a first month with more missing days than this is not a full month
 MOST_FOODS = 24
 MOST_NOTES = 80  # the newest brands and notes that the model gets to see
 
@@ -52,12 +54,29 @@ def about_spends(saved: list[SavedSpend]) -> str:
     return f"Their list has {len(saved)} spends, from {days[0]} to {days[-1]}." if days else "Their list is empty."
 
 
+def about_months(saved: list[SavedSpend]) -> str:
+    """A month at the start or the end can have only a few days in the list. "Every month" must not count the first one as full."""
+    days = sorted(spend.date_posted for spend in saved if spend.date_posted)
+    if not days:
+        return "Months in the list: none"
+    first, last = date.fromisoformat(str(days[0])), date.fromisoformat(str(days[-1]))
+    months, day = [], first.replace(day=1)
+    while day <= last:
+        months.append(day)
+        day = (day + timedelta(days=32)).replace(day=1)
+    named = [f"{month:%B %Y}" for month in months]
+    if len(months) > 1 and first.day > MOST_DAYS_MISSING + 1:
+        return f"Months in the list: {', '.join(named[1:])}. {named[0]} is not a full month, because the list starts on {first.day} {first:%B}. So do not count it for things like \"every month\"."
+    return f"Months in the list: {', '.join(named)}"
+
+
 def about_list(saved: list[SavedSpend]) -> str:
     """What the model gets to know about the list: names and dates, but no purchases."""
     names = sorted({spend.item for spend in saved if spend.item})
     notes = dict.fromkeys(note for spend in reversed(saved) for note in (spend.brand, spend.description) if note)
     return "\n".join([
         about_spends(saved),
+        about_months(saved),
         f"Item names in the list: {json.dumps(names, ensure_ascii=False)}",
         f"Brands and notes in the list: {json.dumps(list(notes)[:MOST_NOTES], ensure_ascii=False)}",
         f"Categories: {', '.join(CATEGORIES)}",

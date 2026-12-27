@@ -1,23 +1,26 @@
 """The chat flow. The model says what it understood, Prism picks the best, the model writes code, and Prism checks the result."""
+import asyncio
 import json
 import re
 from datetime import date, datetime
+from string import Template
 from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from app.harness.access import A_TOTAL, ABOUT_TOTAL
-from app.harness.data_tools import MEANING, ReadData, about_list, read_data
+from app.harness.data_tools import MEANING, ReadData, about_list, load_data, read_data
 from app.harness.judge import LANGUAGES, OUR_SENTENCE, UNSURE, fill_in, judge, nothing
 from app.harness.models import ToolError
+from app.harness.sandbox import run_code
 from app.prompts import fixed_sentence, load_prompt
 from app.schemas.entry import SavedSpend
 from app.services.sarvam_gateway import ask_prism, chat
 
 UNDERSTOOD = 0.5  # below this, ask the person what they mean. Measured on 10 messages: right 0.82 or more, wrong 0.2 or less
 # First guesses. Measure them before you trust them.
-LOOKED_UP = 0.7  # good code got 0.74 or more, and code with facts written in got 0.60 or less
+LOOKED_UP = 0.45  # in our logs, honest code got 0.47 or more. changed_data finds most amounts that are written in
 RIGHT = 0.7  # below this, the model writes new code
 SHOW = 0.5  # the best result must get at least this, or we say that we are not sure
 MOST_ROUNDS = 3
@@ -25,6 +28,7 @@ MOST_DRAFTS = 3  # of the answer in words
 MOST_ROWS = 10  # in a sentence. More than this only goes to the screen
 MOST_ON_SCREEN = 100
 LONGEST_FOR_SCREEN = 12000  # letters
+LONGEST_LOOK = 3000  # letters of a result that the model gets to see
 MOST_IN_ROWS = 8  # a chart with more bars than this stands up
 
 
@@ -36,8 +40,24 @@ class Understand(BaseModel):
 
 class WriteCode(ReadData):
     """Write Python that reads the data and works out what the person wants."""
+    rule: str = Field(description="What the code really does, read from the code and not from the question: every condition in it, with its numbers.")
     check: str = Field(description="One yes or no question in English about result. Yes means that it gives what the person wants.")
     show: Literal["words", "chart", "table"] = Field("words", description="chart or table only if the person asks for one.")
+
+
+class ResultIsRight(BaseModel):
+    """You looked at the result of your code, and it gives what the person wants."""
+    why: str = Field(description="One short sentence: which value in the result answers them.")
+
+
+LOOK = """Your code ran. This is its result:
+$result
+
+The rule that you wrote for it: $rule
+What the person wants: $meaning
+
+Now look at the result. Is the rule the same as what they want, and not looser or stricter? Can the values be true: the days, the counts, the names? Is anything missing, or in it that they did not ask for?
+If all is right, call ResultIsRight. If not, call WriteCode with better code."""
 
 
 # The chat can take a purchase or a greeting for a question. Measured before: purchases got 0.61 or more on "tells" and
@@ -105,15 +125,55 @@ async def pick_meaning(text: str, history: list[str], understandings: list[str],
     return understandings[names.index(best)], chances[best], food_label
 
 
-async def check_result(text: str, meaning: str, plan: WriteCode, result: dict) -> tuple[float, bool]:
+async def check_result(text: str, meaning: str, plan: WriteCode, result: dict) -> dict[str, float]:
     """The model wrote its own check, but it could make it too easy. So our question must also get a yes.
     Also gives back if the code looked things up. Code with made-up facts in it can give a result that looks right."""
-    chances = await ask_prism(
+    return await ask_prism(
         {"message": text, "wanted": meaning, "data_meaning": {name: MEANING[name] for name in plan.needs}, "code": plan.code, "result": for_model(result)},
         {"own": plan.check, "ours": "Does result give what wanted asks for, and does code work it out correctly from the data?",
          "looked_up": "Would code still give the right answer if the purchases in data were different?"},
     )
-    return min(chances["own"], chances["ours"]), chances["looked_up"] >= LOOKED_UP
+
+
+async def look_at_result(messages: list[dict], meaning: str, plan: WriteCode, result: dict) -> WriteCode | None:
+    """The model sees what its own code gave. It says that this is right, or writes better code."""
+    look = Template(LOOK).substitute(result=shown(result), rule=plan.rule, meaning=meaning)
+    message, _ = await chat([*messages, {"role": "assistant", "content": plan.code}, {"role": "user", "content": look}], [form_tool(ResultIsRight), form_tool(WriteCode)])
+    for call in message.get("tool_calls") or []:
+        if call["function"]["name"] == "WriteCode":
+            try:
+                return WriteCode.model_validate_json(call["function"]["arguments"])
+            except ValueError:
+                return None  # Prism still checks the result
+    return None
+
+
+async def changed_data(plan: WriteCode, saved: list[SavedSpend], result: dict, known: set[float]) -> set[str]:
+    """Run the same code on other amounts. An amount that stays the same was written into the code, and not looked up."""
+    amounts = amounts_in(result, known)
+    if not amounts or plan.needs != ["spends"]:
+        return set()
+    others = [spend if spend.amount is None else spend.model_copy(update={"amount": spend.amount * 3 + 1}) for spend in saved]
+    try:
+        after = amounts_in(await run_code(plan.code, await load_data(plan.needs, [], others), longest=LONGEST_FOR_SCREEN), known)
+        return {amount for place, amount in amounts.items() if after.get(place) == amount}
+    except ToolError:
+        return set()  # it cannot tell
+
+
+def amounts_in(value, known: set[float], place: str = "") -> dict[str, str]:
+    """Every amount in rupees and its place in the result, but not zero, and not one that the person said."""
+    if isinstance(value, (dict, list)):
+        inside = value.items() if isinstance(value, dict) else enumerate(value)
+        return {where: amount for key, one in inside if key != "rule" for where, amount in amounts_in(one, known, f"{place}.{key}").items()}
+    found = re.findall(r"₹[\d,]*\d(?:\.\d+)?", str(value))
+    return {f"{place}/{i}": amount for i, amount in enumerate(found) if float(amount[1:].replace(",", "")) not in known | {0}}
+
+
+def shown(result: dict) -> str:
+    """The result as the model sees it, with the weekday of each date."""
+    text = json.dumps(with_weekday(for_model(result)), ensure_ascii=False)
+    return text if len(text) <= LONGEST_LOOK else text[:LONGEST_LOOK] + " ... (cut here)"
 
 
 def amount_in(row: dict) -> float:
@@ -143,10 +203,11 @@ def with_weekday(value):
 def for_model(result: dict) -> dict:
     """The screen shows every row. The model only gets a few of them, and the highest and lowest."""
     rows = rows_in(result)
+    ends = {"highest": max(rows, key=amount_in), "lowest": min(rows, key=amount_in)} if len(rows) >= 3 else {}
     if len(rows) <= MOST_ROWS:
-        return result
+        return {**result, **ends}
     rest = {key: value for key, value in result.items() if key != "rows"}
-    return {**rest, "rows_on_screen": len(rows), "first_rows": rows[:3], "last_rows": rows[-3:], "highest": max(rows, key=amount_in), "lowest": min(rows, key=amount_in)}
+    return {**rest, "rows_on_screen": len(rows), "first_rows": rows[:3], "last_rows": rows[-3:], **ends}
 
 
 def all_the_same(result: dict) -> bool:
@@ -155,14 +216,20 @@ def all_the_same(result: dict) -> bool:
     return len(amounts) >= 3 and amounts[0] > 0 and len(set(amounts)) == 1
 
 
-def check_rows(result: dict, show: str) -> None:
+def check_rows(result: dict, show: str) -> dict:
+    """Refuse a chart without numbers, and keep a long list short. The model sees how many there are in all."""
     on_screen = show != "words" and rows_in(result)
     if on_screen and (wrong := [row["value"] for row in on_screen if not re.fullmatch(r"-?₹?\d+(\.\d+)?( [a-zA-Z]+)?", str(row["value"]))]):
-        raise ToolError(f"A chart needs a number as value in each row, like rupees(x), and not {wrong[0]!r}.")
-    for value in result.values():
-        most = MOST_ON_SCREEN if on_screen and value is result.get("rows") else MOST_ROWS
+        raise ToolError(f"A chart needs a number as value in each row, like rupees(total), and not {wrong[0]!r}. label is the day or the name, and value is the amount that belongs to it.")
+    short = {}
+    for key, value in result.items():
+        most = MOST_ON_SCREEN if on_screen and key == "rows" else MOST_ROWS
         if isinstance(value, (list, dict)) and len(value) > most:
-            raise ToolError(f"The result has {len(value)} rows, and {most} is the most. Return a total, an average or the top ones, and say in left_out what is missing.")
+            short[f"number_of_{key}"] = len(value)
+            value = value[:most] if isinstance(value, list) else dict(list(value.items())[:most])
+            key = f"first_{most}_{key}"
+        short[key] = value
+    return short
 
 
 def day_name(label: str) -> tuple[str, str]:
@@ -207,39 +274,47 @@ async def answer_question(text: str, thought: Understand | None, saved: list[Sav
 
     # 2. Code reads the data, and Prism checks the result
     messages = [system, user, {"role": "user", "content": f"What they want: {meaning}\nEvery part of that must be in the code: which items or categories, and exactly those days.\nNow call WriteCode."}]
-    best, charts, best_score = None, [], 0
+    best, charts, best_score, plan = None, [], 0, None
     for round_number in range(1, MOST_ROUNDS + 1):
-        plan = None
+        better, result = None, None
         try:
-            plan = await fill_form(messages, WriteCode)
+            plan = plan or await fill_form(messages, WriteCode)
             limits = {"longest": LONGEST_FOR_SCREEN}  # check_rows keeps it short if it is not for the screen
             result = await read_data(plan, saved, **limits)
             if plan.show == "words" and result.get("title") and rows_in(result):
                 plan.show = "chart"  # only a chart or a table has a title and rows
-            check_rows(result, plan.show)
+            result = check_rows(result, plan.show)
             if round_number < MOST_ROUNDS and all_the_same(result):
                 raise ToolError("every row has the same amount. Does the loop take only the spends of that one day or category? If they are really the same, call it again.")
-            score, looked_up = await check_result(text, meaning, plan, result)
-            if not looked_up:
+            result = {"rule": plan.rule, **result}
+            chances, better, typed = await asyncio.gather(
+                check_result(text, meaning, plan, result), look_at_result(messages, meaning, plan, result), changed_data(plan, saved, result, known))
+            if typed:
+                raise ToolError(f"{', '.join(sorted(typed))} stayed the same when we changed the amounts in the data. So it is written into the code. Where do you know it from? Let the code find it.")
+            if chances["looked_up"] < LOOKED_UP:
                 raise ToolError("the code seems to have facts about their purchases written into it. Where do you know them from? Let the code find them in the data.")
-            if score > best_score:
+            score = min(chances["own"], chances["ours"])
+            if score > best_score or (score >= RIGHT and not better):
                 best, charts, best_score = result, draw(result, plan.show), score
-            if score >= RIGHT:
+            if score >= RIGHT and not better:
                 break
-            problem = f"The result was {json.dumps(for_model(result), ensure_ascii=False)}. A checker is not sure that this is what they want ({score:.2f})."
+            problem = f"A checker compared it with what they want and gave {chances['ours']:.2f} of 1. Your own check got {chances['own']:.2f}. Look for what does not fit: the rule, the counting, the days, or what is left out."
         except ToolError as error:
             problem = f"It did not work: {error}"
-        messages += [{"role": "assistant", "content": plan.code if plan else "(no code)"}, {"role": "user", "content": f"{problem}\nCall WriteCode again, with better code."}]
+        ran = f"The rule was: {plan.rule}\nThe result was: {shown(result)}\n" if plan and result else ""
+        messages += [{"role": "assistant", "content": plan.code if plan else "(no code)"}, {"role": "user", "content": f"{ran}{problem}\nCall WriteCode again, with better code."}]
+        plan = better
     if best_score < SHOW:
         return not_sure
 
     # 3. Words from the model, numbers from the code, and then the guard lines
+    how = best.pop("rule")
     best = with_weekday(for_model(best))
-    facts = f"{meaning} Code read the data and gave: {json.dumps(best, ensure_ascii=False)}"
+    facts = f"{meaning} Code read the data ({how}) and gave: {json.dumps(best, ensure_ascii=False)}"
     on_screen = f"\nThe app shows the rows as a {plan.show} above your answer. Say in one sentence what stands out." if charts else ""
     messages = [
         {"role": "system", "content": load_prompt("reply", guard=load_prompt("guard", language=speaks))},
-        {"role": "user", "content": "Chat history:\n" + "\n".join(chat_so_far) + f"\n\nNow they say: {text}\nWhat they want: {meaning}\nResult 1: {json.dumps(best, ensure_ascii=False)}{on_screen}\nWrite the answer."},
+        {"role": "user", "content": "Chat history:\n" + "\n".join(chat_so_far) + f"\n\nNow they say: {text}\nWhat they want: {meaning}\nHow it was worked out, only for you: {how}\nResult 1: {json.dumps(best, ensure_ascii=False)}{on_screen}\nWrite the answer."},
     ]
     for draft_number in range(1, MOST_DRAFTS + 1):
         message, _ = await chat(messages, [])

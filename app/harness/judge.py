@@ -103,7 +103,7 @@ def fill_in(answer: str, results: list[dict], known: set[float]) -> tuple[str, s
     def put(place: re.Match) -> str:
         number, path = int(place[1]), place[2].strip()
         value = value_at(results[number - 1], path) if 1 <= number <= len(results) else None
-        if value is None:
+        if value in (None, "True", "False"):  # yes or no is not a word for a sentence
             missing.append(place[0])
         return value or ""
 

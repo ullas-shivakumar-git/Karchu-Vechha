@@ -18,4 +18,4 @@ For Understand:
 - If they remark on an answer or correct it, they want to know if what they say is right.
 
 $python
-- If they ask for a chart or a table, return a title and rows, like {"title": "...", "rows": [{"label": "...", "value": rupees(x)}]}, with every row, up to 100. They go straight to the screen.
+- If they ask for a chart or a table, return a title and rows, like {"title": "...", "rows": [{"label": name, "value": rupees(total)} for name, total in totals.items()]}, with every row, up to 100. label is the day, month or name, and value is its amount. They go straight to the screen.
