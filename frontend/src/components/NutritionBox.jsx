@@ -40,8 +40,8 @@ export default function NutritionBox({ entries }) {
       >
         {loading ? 'Checking...' : 'Check nutrition'}
       </button>
-      {saved.length === 0 && <p className="hint">Save a spend first.</p>}
-      {answer && <p className="heard-text">{answer}</p>}
+      {saved.length === 0 && <p className="soft">Save a spend first.</p>}
+      {answer && <p className="card">{answer}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )

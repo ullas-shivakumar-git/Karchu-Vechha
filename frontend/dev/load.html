@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test spends</title>
+    <style>
+      body { max-width: 640px; margin: 32px auto; padding: 0 16px; font: 16px/1.5 system-ui, 'Nirmala UI', sans-serif; color: #15231c; background: #eef3f0; }
+      button { min-height: 48px; margin: 0 8px 8px 0; padding: 0 16px; border: 1px solid #0b6b4b; border-radius: 12px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      #add { background: #0b6b4b; color: #fff; }
+      table { width: 100%; border-collapse: collapse; background: #fff; }
+      th, td { padding: 8px 12px; border-bottom: 1px solid #cfdad4; text-align: left; }
+    </style>
+  </head>
+  <body>
+    <h1>Test spends</h1>
+    <p>Close other Karchu Vechha tabs first, because an open tab can write its old list back.</p>
+    <button id="add">Add 500 test spends</button>
+    <button id="replace">Delete everything and load 328 spends</button>
+    <button id="back">Bring back what was deleted</button>
+    <button id="remove">Remove the test spends</button>
+    <p id="status" role="status"></p>
+    <p><a href="/">Open the app</a></p>
+    <h2>Questions to try, with the right answers</h2>
+    <table><thead><tr><th>Ask</th><th>Right answer</th></tr></thead><tbody id="answers"></tbody></table>
+    <script type="module">
+      import { makeSpends, rightAnswers } from './make-spends.js'
+
+      const KEY = 'karchu-vechha-entries'
+      const load = () => JSON.parse(localStorage.getItem(KEY) ?? '[]')
+      const own = () => load().filter((spend) => !spend.id.startsWith('sample-'))
+
+      function show() {
+        const all = load()
+        const mine = own().length
+        document.getElementById('status').textContent = `In the list now: ${all.length - mine} test spends and ${mine} of your own.`
+        const rows = rightAnswers(all).map(([question, answer]) => {
+          const row = document.createElement('tr')
+          for (const text of [question, answer]) row.insertCell().textContent = text
+          return row
+        })
+        document.getElementById('answers').replaceChildren(...rows)
+      }
+
+      function save(list) {
+        localStorage.setItem(KEY, JSON.stringify(list))
+        show()
+      }
+
+      // Your own spends stay last, so they still count as the newest
+      document.getElementById('add').onclick = () => save([...makeSpends(500), ...own()])
+      document.getElementById('remove').onclick = () => save(own())
+
+      // Deletes the spends, the chat and the open cards, but keeps a copy of them in this browser
+      const ALL = [KEY, 'karchu-vechha-chat', 'karchu-vechha-steps']
+      const COPY = 'karchu-vechha-backup'
+      document.getElementById('replace').onclick = async () => {
+        const spends = await (await fetch('./spends-3-months.json')).json()
+        if (!localStorage.getItem(COPY)) localStorage.setItem(COPY, JSON.stringify(ALL.map((key) => localStorage.getItem(key) ?? '[]')))
+        for (const key of ALL) localStorage.setItem(key, '[]')
+        save(spends.map((one) => ({
+          ...one, confirmed: true, summary: '',
+          per_unit_cost: Number(one.quantity) > 0 ? (Number(one.amount) / Number(one.quantity)).toFixed(2) : '',
+        })))
+      }
+      document.getElementById('back').onclick = () => {
+        const copy = JSON.parse(localStorage.getItem(COPY) ?? 'null')
+        if (!copy) return
+        ALL.forEach((key, i) => localStorage.setItem(key, copy[i]))
+        localStorage.removeItem(COPY)
+        show()
+      }
+      show()
+    </script>
+  </body>
+</html>

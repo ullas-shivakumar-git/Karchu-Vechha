@@ -1,39 +1,42 @@
-import { useEffect , useState } from 'react'
-import { newEntry } from '../utils/entries'
-
-const STORAGE_KEY = 'karchu-vechha-entries'
+import { useState } from 'react'
+import { getSummary } from '../services/api'
+import { useStored } from './useStored'
 
 export function useSpends() {
-    const[entries , setEntries] = useState(loadEntries)
+  const [entries, setEntries] = useStored('karchu-vechha-entries', [])
+  const [status, setStatus] = useState({}) // summary messages, by spend id
 
-    useEffect(() => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-        }, [entries])
-
-    function loadEntries() {
-        try {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? []
-        } catch {
-            return []
-        }
+  async function saveEntry(entry) {
+    const saved = { ...entry, confirmed: true, summary: '' }
+    setEntries((old) =>
+      old.some((one) => one.id === saved.id)
+        ? old.map((one) => (one.id === saved.id ? saved : one))
+        : [...old, saved],
+    )
+    setStatus((old) => ({ ...old, [saved.id]: 'Writing a summary...' }))
+    let message = ''
+    try {
+      const data = await getSummary(saved)
+      // Only add the summary if the spend was not changed while we waited
+      setEntries((old) => old.map((one) => (one === saved ? { ...one, summary: data.summary } : one)))
+    } catch (err) {
+      message = err.message
     }
+    setStatus((old) => ({ ...old, [saved.id]: message }))
+  }
 
-    function addEntries(found) {
-        setEntries((old) => [...old, ...found.map((entry) => newEntry(entry))])
-    }
+  function removeEntry(id) {
+    setEntries((old) => old.filter((entry) => entry.id !== id))
+  }
 
-    function changeEntry(changed){
-        setEntries((old) => old.map((entry)=>(entry.id == changed.id ? changed : entry)))
-    }
+  // Undo: bring back the old spend, or remove it if it was new
+  function putBack({ id, index, before }) {
+    setEntries((old) => {
+      const rest = old.filter((entry) => entry.id !== id)
+      if (before) rest.splice(index, 0, before)
+      return rest
+    })
+  }
 
-    // Only add the summary if the spend was not edited while we waited
-    function addSummary(saved, summary) {
-        setEntries((old) => old.map((entry) => (entry === saved ? { ...entry, summary } : entry)))
-    }
-
-    function removeEntry(id) {
-        setEntries((old) => old.filter((entry) => entry.id !== id))
-    }
-
-    return {entries, addEntries, changeEntry, addSummary, removeEntry}
+  return { entries, status, saveEntry, removeEntry, putBack }
 }

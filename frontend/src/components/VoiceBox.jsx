@@ -1,22 +1,14 @@
-import { useRef, useState } from 'react'
-import { sendRecording } from '../services/api'
+import { useRef } from 'react'
 
-export default function VoiceBox({ onResult }) {
-  const [recording, setRecording] = useState(false)
-  const [audiourl, setAudioUrl] = useState('')
-  const [error, setError] = useState('')
+const LABELS = { idle: 'Tap to speak', recording: 'Listening. Tap to stop', working: 'Working it out...' }
+
+// mic is 'idle', 'recording' or 'working'. App keeps it, because other parts need it too.
+export default function VoiceBox({ mic, setMic, onStart, onAudio, onError }) {
   const recorderRef = useRef(null)
 
-  async function sendAudioToServer(audioBlob) {
-    try {
-      onResult(await sendRecording(audioBlob))
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
   async function startRecording() {
-    setError('')
+    onStart() // or the mic would hear the app talking
+    setMic('recording')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
@@ -25,40 +17,44 @@ export default function VoiceBox({ onResult }) {
         audioChunks.push(event.data)
       }
       recorder.onstop = () => {
-        const audioBlob = new Blob(audioChunks, { type: recorder.mimeType })
-        setAudioUrl(URL.createObjectURL(audioBlob))
         stream.getTracks().forEach((track) => track.stop())
-        sendAudioToServer(audioBlob)
+        onAudio(new Blob(audioChunks, { type: recorder.mimeType }))
       }
       recorderRef.current = recorder
       recorder.start()
-      setRecording(true)
     } catch (err) {
-      setError('Error accessing microphone: ' + err.message)
+      setMic('idle')
+      onError('I could not use the microphone: ' + err.message)
     }
   }
 
   function stopRecording() {
-    if (recorderRef.current) {
-      recorderRef.current.stop()
-      setRecording(false)
-    }
+    // The recorder is not ready until the person allows the microphone
+    if (recorderRef.current?.state !== 'recording') return
+    setMic('working')
+    recorderRef.current.stop()
   }
 
   return (
     <div className="voice">
       <button
-        className={recording ? 'mic mic-on' : 'mic'}
-        onClick={recording ? stopRecording : startRecording}
+        className={mic === 'recording' ? 'mic mic-on' : 'mic'}
+        aria-label={LABELS[mic]}
+        disabled={mic === 'working'}
+        onClick={mic === 'recording' ? stopRecording : startRecording}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <rect x="9" y="3" width="6" height="11" rx="3" />
-          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          {mic === 'recording' ? (
+            <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+          ) : (
+            <>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </>
+          )}
         </svg>
-        {recording ? 'Stop Recording' : 'Start Recording'}
       </button>
-      {error && <p className="error" role="alert">{error}</p>}
-      {audiourl && !recording && <audio controls src={audiourl}></audio>}
+      <span className="soft">{LABELS[mic]}</span>
     </div>
   )
 }

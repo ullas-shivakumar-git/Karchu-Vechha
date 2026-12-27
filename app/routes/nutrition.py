@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 from app.harness.loop import run_harness
 from app.harness.tools import Spend
+from app.services.run_log import logged
 
 router = APIRouter()
 
@@ -11,6 +12,7 @@ class NutritionRequest(BaseModel):
     language: str = Field(default="English", max_length=20)
 
 @router.post("/nutrition")
+@logged("nutrition")
 async def nutition(body: NutritionRequest):
     answer = await run_harness(body.spends,body.language)
     if not answer:

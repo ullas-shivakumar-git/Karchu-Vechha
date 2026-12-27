@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 from app.harness.loop import run_harness
 from app.harness.tools import Spend
+from app.services.run_log import logged
 
 router = APIRouter()
 
@@ -13,6 +14,7 @@ class SummaryRequest(BaseModel):
 
 
 @router.post("/summary")
+@logged("summary")
 async def summary(body: SummaryRequest):
     answer = await run_harness([body.spend], body.language, prompt="summary")
     if not answer:

@@ -5,12 +5,18 @@
   --ink: #15231c;
   --soft: #55665d;
   --line: #cfdad4;
+  --tint: #d6eadf;
+  --chart: #0a7a52;
+  --food-1: #257de0;
+  --food-2: #f47230;
+  --food-3: #00b894;
+  --food-4: #f2a600;
   --green: #0b6b4b;
   --green-dark: #08523a;
   --on-green: #ffffff;
   --red: #b3261e;
   --on-red: #ffffff;
-  --radius: 14px;
+  --radius: 16px;
 
   font-family: system-ui, 'Segoe UI', Roboto, 'Nirmala UI', 'Noto Sans', sans-serif;
   font-size: 16px;
@@ -27,6 +33,12 @@
     --ink: #e9f1ec;
     --soft: #a3b5ab;
     --line: #34443b;
+    --tint: #20392e;
+    --chart: #3fb984;
+    --food-1: #338ced;
+    --food-2: #e76624;
+    --food-3: #00a888;
+    --food-4: #d28e05;
     --green: #5fcf9f;
     --green-dark: #7bdcb1;
     --on-green: #06251a;
@@ -50,6 +62,7 @@ ul {
 }
 
 button,
+select,
 input {
   font: inherit;
   color: inherit;
