@@ -1,4 +1,4 @@
-"""The food at USDA that is the same as a bought item, and what WHO says about sugar, salt, fat and fibre."""
+"""The food at USDA that is the same as a bought item."""
 import asyncio
 
 import httpx
@@ -9,13 +9,6 @@ from app.services.usda import search_foods
 
 CHOICES = 3  # matches from USDA that Prism chooses from
 
-# Read on 27 December 2026 from who.int/news-room/fact-sheets/detail/healthy-diet and .../sodium-reduction
-WHO = {
-    "sugar": "less than 50 g of free sugars a day for an adult who needs about 2000 kcal",
-    "salt": "less than 5 g of salt a day for an adult",
-    "saturated fat": "at most 10% of the energy in a day from saturated fat",
-    "fibre": "at least 25 g of fibre a day for everyone older than 10",
-}
 SUGAR_NOTE = "WHO counts only free sugars, like added sugar, honey and juice. The USDA numbers also count the natural sugar in milk and fruit."
 
 # What USDA calls the food that people here buy
@@ -25,7 +18,7 @@ ENGLISH = {
     "chana": "chickpeas mature seeds raw", "chana dal": "chickpeas mature seeds raw", "rajma": "kidney beans mature seeds raw",
     "atta": "wheat flour whole-grain", "wheat flour": "wheat flour whole-grain", "besan": "chickpea flour", "maida": "wheat flour white all-purpose",
     "rice": "rice white raw", "milk": "milk whole", "curd": "yogurt plain whole milk", "ghee": "butter clarified ghee", "paneer": "cheese paneer",
-    "egg": "egg whole raw", "eggs": "egg whole raw", "sugar": "sugar granulated", "salt": "salt table", "coffee": "coffee brewed", "tea": "tea hot chai with milk", "pizza": "pizza cheese topping regular crust",
+    "egg": "egg whole raw", "eggs": "egg whole raw", "sugar": "sugar granulated", "salt": "salt table", "coffee": "coffee brewed", "coffee powder": "coffee instant regular powder", "tea": "tea hot chai with milk", "pizza": "pizza cheese topping regular crust",
     "biscuit": "marie biscuit", "biscuits": "marie biscuit", "chips": "potato chips plain", "veg biryani": "biryani with vegetables",
     "chicken biryani": "biryani with chicken", "cold drink": "soft drink cola", "ice cream": "ice cream vanilla", "potato": "potato flesh and skin raw",
 }

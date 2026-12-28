@@ -1,6 +1,7 @@
 import { useStored } from './useStored'
 
 const KEEP = 50 // messages kept on the phone
+const KEEP_WORK = 12 // only the newest messages keep the results behind them, because these are long
 
 export function useChat() {
   const [messages, setMessages] = useStored('karchu-vechha-chat', [])
@@ -8,9 +9,13 @@ export function useChat() {
 
   // from is 'you', 'app' or 'error'. results fills up as the cards are checked.
   // asked is the language of a question that the app asks. The next thing they say is the reply.
-  function say(from, text, isAnswer = false, charts = [], asked = null) {
-    const message = { id: crypto.randomUUID(), from, text, results: [], isAnswer, charts, asked }
-    setMessages((old) => [...old, message].slice(-KEEP))
+  // trail is what the app did to get there: { steps, seconds }.
+  // work is what is behind an answer: the rule, the code and the full result. We send it back with the next message.
+  function say(from, text, isAnswer = false, charts = [], asked = null, work = null, trail = null) {
+    const message = { id: crypto.randomUUID(), from, text, results: [], isAnswer, charts, asked, work, trail }
+    setMessages((old) =>
+      [...old, message].slice(-KEEP).map((one, i, all) => (one.work && i < all.length - KEEP_WORK ? { ...one, work: null } : one)),
+    )
   }
 
   function askAbout(newSteps) {

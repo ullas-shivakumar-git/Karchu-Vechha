@@ -27,13 +27,14 @@ function toDay(date) {
   return date.toLocaleDateString('en-CA') // gives YYYY-MM-DD
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// 14 Dec (Monday), and the year only if it is not this year. The server writes dates in the same way.
 export function showDay(day) {
   if (!day) return ''
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (day === toDay(new Date())) return 'Today'
-  if (day === toDay(yesterday)) return 'Yesterday'
-  return new Date(`${day}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  const date = new Date(`${day}T00:00`)
+  const year = date.getFullYear() === new Date().getFullYear() ? '' : ` ${date.getFullYear()}`
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}${year} (${date.toLocaleDateString('en-US', { weekday: 'long' })})`
 }
 
 export function money(amount) {

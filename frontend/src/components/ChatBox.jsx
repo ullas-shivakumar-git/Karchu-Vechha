@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import NutritionChart from './NutritionChart'
 import SpendChart from './SpendChart'
+import Thinking, { Logo, Trail } from './Thinking'
 
 // Only the last message can be undone, and only the newest change to each spend
 function canUndo(result, results) {
@@ -8,12 +9,46 @@ function canUndo(result, results) {
   return Boolean(result.id) && newest === result
 }
 
-export default function ChatBox({ messages, working, onUndo, onHear, onRetry }) {
+// How the app got to a total: every item that went into it. The code on the server filled this in.
+function Counted({ work }) {
+  const counted = work?.result?.counted
+  if (!counted || typeof counted !== 'object' || Array.isArray(counted)) return null
+  const items = Object.entries(counted)
+  if (items.length === 0) return null
+  return (
+    <details className="counted">
+      <summary>What I counted ({items.length} {items.length === 1 ? 'item' : 'items'})</summary>
+      <ul>
+        {items.map(([item, total]) => (
+          <li key={item}><span>{item}</span><span>{String(total)}</span></li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+// The pages that a fact comes from
+function Sources({ work }) {
+  const sources = (work?.result?.sources ?? []).filter((one) => String(one.url).startsWith('https://'))
+  if (sources.length === 0) return null
+  return (
+    <details className="counted">
+      <summary>Sources ({sources.length})</summary>
+      <ul>
+        {sources.map(({ title, url }) => (
+          <li key={url}><a href={url} target="_blank" rel="noreferrer">{title}</a></li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+export default function ChatBox({ messages, doing, onUndo, onHear, onRetry }) {
   const endRef = useRef(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages, working, onRetry])
+  }, [messages, doing, onRetry])
 
   return (
     <section className="chat" role="log" aria-label="Chat">
@@ -30,6 +65,9 @@ export default function ChatBox({ messages, working, onUndo, onHear, onRetry }) 
           {message.charts?.map((chart) =>
             chart.kind === 'nutrition' ? <NutritionChart key={chart.title} chart={chart} /> : <SpendChart key={chart.title} chart={chart} />,
           )}
+          <Counted work={message.work} />
+          <Sources work={message.work} />
+          <Trail trail={message.trail} />
           {message.results.map((result) => (
             <div key={result.key} className={result.undone ? 'result undone' : 'result'}>
               <span>{result.text}</span>
@@ -41,8 +79,9 @@ export default function ChatBox({ messages, working, onUndo, onHear, onRetry }) 
           ))}
         </div>
       ))}
-      {onRetry && !working && <button className="retry" onClick={onRetry}>Try again</button>}
-      {working && <p className="bubble soft">Working it out...</p>}
+      {onRetry && !doing && <button className="retry" onClick={onRetry}>Try again</button>}
+      {doing?.hearing && <p className="bubble bubble-you hearing"><Logo /> Hearing your words…</p>}
+      {doing && !doing.hearing && <Thinking steps={doing.steps} />}
       <div ref={endRef} className="chat-end" />
     </section>
   )

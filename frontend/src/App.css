@@ -669,3 +669,156 @@
     animation: none;
   }
 }
+
+/* What went into a total */
+.counted summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.counted ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.counted li {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the app does while the person waits */
+.hearing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+}
+
+.thinking {
+  width: 88%;
+}
+
+.thinking-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.time {
+  margin-left: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-on .logo-ring {
+  stroke-dasharray: 44 22;
+  transform-origin: center;
+  animation: turn 1.4s linear infinite;
+}
+
+.logo-on .logo-sign {
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.word {
+  animation: appear 0.4s ease-out;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thinking .steps:not(:empty) {
+  margin-top: 8px;
+}
+
+.step {
+  position: relative;
+  padding: 4px 0 4px 32px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  animation: appear 0.3s ease-out;
+}
+
+.step::before {
+  content: '✓';
+  position: absolute;
+  left: 7px;
+  color: var(--green);
+}
+
+.step-now {
+  color: var(--ink);
+}
+
+.step-now::before {
+  content: '';
+  top: 11px;
+  left: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.bubble .step small {
+  margin-top: 0;
+  font-size: 0.8125rem;
+}
+
+.trail .step {
+  display: block;
+  padding: 4px 0 4px 32px;
+  border: 0;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-on *,
+  .word,
+  .step,
+  .step-now::before {
+    animation: none;
+  }
+}

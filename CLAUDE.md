@@ -38,7 +38,7 @@ Sarvam documents no balance API, so we keep our own count in `SARVAM_CREDITS.md`
 - Models read words and choose steps. Plain code does every sum, in whole paise.
 - Nothing counts until the person confirms it.
 - No amount in the speech means no amount in the app. Keep a range like "25-30" as a note.
-- Nutrition numbers come only from our food table or USDA FoodData Central, never from the model. Show the source.
+- Nutrition numbers come only from our food table or USDA FoodData Central, or from web pages, shown as approximations with their sources. Never from the model. Show the source.
 - No weight or quantity means no nutrition figure. Ask the person, or leave it out.
 - Say what the money "bought", never what the person "ate". Families share food.
 - No diagnosis and no medical advice. Never say that someone is deficient.

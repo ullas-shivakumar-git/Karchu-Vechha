@@ -12,10 +12,18 @@ import { money, newEntry } from './utils/entries'
 import { speak, stopSpeaking } from './utils/speak'
 import { questionIn, recentChat, replyTo, stepsFrom } from './utils/steps'
 
+// The same step again, now with more to say, takes the place of the one before
+function addStep(steps, step) {
+  const last = steps.findLastIndex((one) => one.step === step.step)
+  if (last >= 0 && !steps[last].detail) return steps.with(last, step)
+  return [...steps, step]
+}
+
 export default function App() {
   const [view, setView] = useState('chat')
   const [mic, setMic] = useState('idle')
   const [failed, setFailed] = useState(null) // what to send again if they tap Try again
+  const [doing, setDoing] = useState(null) // while the app works: { hearing, steps }
   const spends = useSpends()
   const chat = useChat()
 
@@ -24,25 +32,48 @@ export default function App() {
     setFailed(null)
     setMic('working')
     setView('chat')
+    setDoing({ hearing: Boolean(said.audio), steps: [] })
+    const start = Date.now()
+    let steps = []
+    let words = said // from the moment they are heard, a new try needs no recording
+    let trail = null
+    // The steps go with the first thing that the app says
+    const reply = (text, isAnswer = false, charts = [], asked = null, work = null) => {
+      chat.say('app', text, isAnswer, charts, asked, work, trail)
+      trail = null
+    }
     try {
       const saved = spends.entries.filter((entry) => entry.confirmed)
-      const data = await sendWords(said, saved, recentChat(chat.messages))
-      const steps = stepsFrom(data)
-      if (said.audio) chat.say('you', data.text) // already in the chat when they try again
-      if (data.answer) chat.say('app', data.answer, true, data.charts)
-      if (data.question) chat.say('app', data.question, false, [], data.language)
-      if (steps.length > 0) chat.say('app', replyTo(steps, Boolean(data.answer)))
+      const data = await sendWords(said, saved, recentChat(chat.messages), {
+        onHeard: (heard) => {
+          if (said.audio) chat.say('you', heard.text) // already in the chat when they try again
+          words = heard
+          setDoing({ hearing: false, steps })
+        },
+        onStep: (step) => {
+          steps = addStep(steps, step)
+          setDoing({ hearing: false, steps })
+        },
+      })
+      const cards = stepsFrom(data)
+      trail = { steps, seconds: Math.round((Date.now() - start) / 1000) }
+      if (data.answer) reply(data.answer, true, data.charts, null, data.work)
+      // The server needs its work back with the reply, to go on from there
+      if (data.question) reply(data.question, false, [], data.language || 'en-IN', data.answer ? null : data.work)
       if (data.error) {
         chat.say('error', data.error)
-        if (steps.length === 0) setFailed({ text: data.text, language: data.language })
+        if (cards.length === 0) setFailed({ text: data.text, language: data.language })
       }
-      chat.askAbout(steps) // this opens the card stack
+      // This must be the last message, because the cards write their results into it
+      if (cards.length > 0) reply(replyTo(cards, Boolean(data.answer)))
+      chat.askAbout(cards) // this opens the card stack
       const question = questionIn(data)
       if (question) speak(question, data.language)
     } catch (err) {
       chat.say('error', err.message)
-      setFailed(said)
+      setFailed(words)
     } finally {
+      setDoing(null)
       setMic('idle')
     }
   }
@@ -109,7 +140,7 @@ export default function App() {
       </header>
       <div className="content">
         {view === 'chat' ? (
-          <ChatBox messages={chat.messages} working={mic === 'working'} onUndo={handleUndo} onHear={speak} onRetry={failed && (() => handleWords(failed))} />
+          <ChatBox messages={chat.messages} doing={doing} onUndo={handleUndo} onHear={speak} onRetry={failed && (() => handleWords(failed))} />
         ) : (
           <>
             <SpendList

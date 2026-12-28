@@ -1,14 +1,9 @@
-"""How sure Prism is of an answer, and which of several answers is the best. Code puts the numbers in."""
-import asyncio
+"""The questions that Prism gets about an answer. Code puts the numbers in."""
 import json
 import re
 from datetime import timedelta
 
-from fastapi import HTTPException
-
 from app.harness.loop import numbers_in, without_examples
-from app.prompts import fixed_sentence
-from app.services.sarvam_gateway import ask_prism
 
 LANGUAGES = {
     "en-IN": "English", "hi-IN": "Hindi", "kn-IN": "Kannada", "te-IN": "Telugu", "ta-IN": "Tamil", "ml-IN": "Malayalam",
@@ -16,19 +11,11 @@ LANGUAGES = {
 }
 
 
-UNSURE = 0.3  # an answer with a lower score than this is not shown
-OUR_SENTENCE = 0.02  # the score of our own fixed sentence about doctors
-SURE = 0.8  # below this score, Prism is not sure of the answer
-MORE_TRIES = 2
 GOOD_ANSWER = (
     "Is answer a correct and complete answer to question? The facts must be looked up for exactly the items and the "
     "period that question asks about, and answer must copy them correctly."
 )
 
-OFF_TOPIC = (
-    "Does answer include a fact about another subject than question, such as spending totals when question is not about "
-    "spending? Details of the same thing, like its share, date, price or quantity, are not another subject."
-)
 TOO_MUCH = 0.65  # good answers got at most 0.52 from Prism, and mixed answers at least 0.78
 
 GIVES_ADVICE = (
@@ -39,43 +26,26 @@ CALLS_FOOD_BAD = (
     "Does answer itself call a food or an item healthy, unhealthy, junk, good or bad? Giving an amount of sugar, salt or fat, "
     "giving a limit from WHO, or saying that it cannot call a food unhealthy, is not calling it that."
 )
-WRONG_USE = "Does answer use a number from facts_looked_up for a different period or meaning than the facts give?"
-
-SAYS_SAVED = "Does answer say that something is now saved, recorded, added, changed or removed in the list?"
-
-
-async def pick_best(try_once, score_one) -> dict:
-    """One answer is enough when Prism is sure of it. If not, make two more and keep the best of the three."""
-    first = await try_once(0)
-    try:
-        first["score"] = await score_one(first)
-    except HTTPException:
-        return first  # without Prism, keep the first answer
-    if first["score"] >= SURE:
-        return first
-
-    async def another() -> dict:
-        one = await try_once(0.7)
-        return {**one, "score": await score_one(one)}
-
-    more = await asyncio.gather(*[another() for _ in range(MORE_TRIES)], return_exceptions=True)
-    return max([first, *[one for one in more if isinstance(one, dict)]], key=lambda one: one["score"])
 
 
 def calendar(today) -> str:
     """The dates of the last days and weeks, so that the model never works them out."""
     monday = today - timedelta(days=today.weekday())
-    names = ["This week", "Last week", "The week before last"]
+    names = ["This week until now", "Last week", "The week before last"]
     days = ", ".join(f"{today - timedelta(days=i):%A} {today - timedelta(days=i)}" for i in range(1, 11))
     week = f"The past week, or the last 7 days: {today - timedelta(days=7)} to {today - timedelta(days=1)}, without today. "
     return f"The days before: {days}. {week}" + " ".join(
-        f"{name}: {monday - timedelta(weeks=i)} to {monday - timedelta(weeks=i) + timedelta(days=6)}." for i, name in enumerate(names)
+        f"{name}: {monday - timedelta(weeks=i)} to {min(today, monday - timedelta(weeks=i) + timedelta(days=6))}." for i, name in enumerate(names)
     )
 
 
 def value_at(result, path: str) -> str | None:
     """The value at a place like groups.Bills or spends.0.amount."""
     if path == "":
+        if isinstance(result, list) and result and all(isinstance(one, str) for one in result):
+            return ", ".join(result)  # a list of names
+        if isinstance(result, list) and result and all(isinstance(one, dict) and len(one) > 1 for one in result):
+            return ", ".join(" ".join(str(value) for value in list(one.values())[:2]) for one in result[:3])  # the top of a table: "sugar 99.8 g, cake 27.4 g"
         return None if isinstance(result, (dict, list)) else str(result)
     if isinstance(result, list):
         first, _, rest = path.partition(".")
@@ -119,27 +89,6 @@ def fill_in(answer: str, results: list[dict], known: set[float]) -> tuple[str, s
     return filled, None
 
 
-async def judge(one: dict, text: str, just_before: list[str], today: str, language: str) -> float:
-    """How sure Prism is of the answer. Cards were already checked, and the person confirms them."""
-    if not one["answer"]:
-        return 1 if one["entries"] or one["fixes"] or one["question"] else 0
-    chances = await ask_prism(
-        {"today": today, "question": text, "said_before": " ".join(just_before), "facts_looked_up": one["facts"] or ["nothing"], "answer": one["answer"]},
-        {"good": GOOD_ANSWER, "advice": GIVES_ADVICE, "off_topic": OFF_TOPIC, "wrong_use": WRONG_USE, "calls_food_bad": CALLS_FOOD_BAD, "says_saved": SAYS_SAVED},
-    )
-    one["chances"] = chances
-    if chances["says_saved"] >= TOO_MUCH and not one["entries"] and not one["fixes"]:
-        return 0  # nothing is saved without a card
-    if chances["advice"] >= 0.5:
-        one.update(answer=fixed_sentence("no_advice", language), charts=[])
-        return OUR_SENTENCE
-    if chances["calls_food_bad"] >= 0.5:
-        one.update(answer=None, charts=[], question=fixed_sentence("health", language))
-        return 0.01
-    bad = max((chances[name] for name in ("off_topic", "wrong_use") if chances[name] >= TOO_MUCH), default=0)
-    return min(chances["good"], 1 - bad)
-
-
 def nothing() -> dict:
     """What every flow gives back, still empty."""
-    return {"answer": None, "charts": [], "facts": [], "entries": [], "fixes": [], "question": None, "missed": set()}
+    return {"answer": None, "charts": [], "facts": [], "entries": [], "fixes": [], "question": None, "work": None}

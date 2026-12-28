@@ -3,7 +3,10 @@ from pydantic import BaseModel, Field
 
 from app.harness.loop import run_harness
 from app.harness.tools import Spend
+from app.prompts import fixed_sentence
 from app.services.run_log import logged
+
+CODES = {"English": "en-IN", "Kannada": "kn-IN", "Hindi": "hi-IN"}
 
 router = APIRouter()
 
@@ -18,5 +21,5 @@ async def nutition(body: NutritionRequest):
     if not answer:
          raise HTTPException(502, "Could not work out an answer. Please try again.")
 
-    return {"answer":answer}
+    return {"answer": f"{answer} {fixed_sentence('approximate', CODES.get(body.language, 'en-IN'))}"}
 

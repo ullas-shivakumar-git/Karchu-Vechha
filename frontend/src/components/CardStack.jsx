@@ -6,6 +6,8 @@ import SpendRow from './SpendRow'
 const QUESTIONS = { item: 'What did you buy?', amount: 'How much was it? (₹)' }
 const HIDDEN = ['amount', 'per_unit_cost'] // the big price already shows these
 
+const written = (name, value) => (name === 'date_posted' ? showDay(value) : value) || 'empty'
+
 function Details({ spend, before, asking, onChange }) {
   const changes = before ? changedFields(before, spend) : []
   const priceChanged = changes.some((field) => field.name === 'amount')
@@ -23,7 +25,7 @@ function Details({ spend, before, asking, onChange }) {
       {spend.price_note && <span className="soft">You said: {spend.price_note}</span>}
       {changes.filter((field) => !HIDDEN.includes(field.name)).map(({ name, label }) => (
         <span key={name} className="change">
-          {label}: <s>{before[name] || 'empty'}</s> → <strong>{spend[name] || 'empty'}</strong>
+          {label}: <s>{written(name, before[name])}</s> → <strong>{written(name, spend[name])}</strong>
         </span>
       ))}
       {asking.map((name) => (
@@ -44,7 +46,8 @@ function Details({ spend, before, asking, onChange }) {
 
 function Card({ step, entries, count, onSave, onDelete, onSkip }) {
   const matches = step.entry ? [] : entries.filter((entry) => step.ids.includes(entry.id))
-  const [chosenId, setChosenId] = useState(step.ids?.length === 1 ? step.ids[0] : null)
+  const [chosenId, setChosenId] = useState(step.ids?.length === 1 && !step.new_entry ? step.ids[0] : null)
+  const [asNew, setAsNew] = useState(false) // none of the choices, but a new spend
   const [edited, setEdited] = useState(null)
   const [editing, setEditing] = useState(Boolean(step.edit))
   const titleRef = useRef(null)
@@ -53,12 +56,12 @@ function Card({ step, entries, count, onSave, onDelete, onSkip }) {
   useEffect(() => titleRef.current?.focus(), [])
 
   const before = matches.find((entry) => entry.id === chosenId)
-  const start = step.entry ?? (before && applyFix(before, step.changes ?? {}))
+  const start = step.entry ?? (asNew ? step.new_entry : null) ?? (before && applyFix(before, step.changes ?? {}))
   const spend = edited ?? start
 
   let title = 'New spend'
-  if (matches.length === 0 && !step.entry) title = 'That spend is no longer in your list'
-  else if (!spend) title = `Which one do you want to ${step.delete ? 'delete' : 'change'}?`
+  if (matches.length === 0 && !step.entry && !asNew) title = 'That spend is no longer in your list'
+  else if (!spend) title = step.question || `Which one do you want to ${step.delete ? 'delete' : 'change'}?`
   else if (step.delete) title = 'Delete this spend?'
   else if (before) title = 'Change this spend?'
   else if (step.missing) title = 'Not in your list. Add it as new?'
@@ -77,6 +80,9 @@ function Card({ step, entries, count, onSave, onDelete, onSkip }) {
           {!spend && matches.map((entry) => (
             <SpendRow key={entry.id} spend={entry} onClick={() => setChosenId(entry.id)} />
           ))}
+          {!spend && step.new_entry && (
+            <button className="link" onClick={() => setAsNew(true)}>None of these. Add {step.new_entry.item} {money(step.new_entry.amount)} as new</button>
+          )}
           {spend && editing && <SpendForm entry={spend} onChange={setEdited} />}
           {spend && !editing && (
             <Details

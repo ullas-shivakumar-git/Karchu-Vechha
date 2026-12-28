@@ -4,9 +4,14 @@ import { newEntry } from './entries'
    { entry }                    a new spend
    { entry, missing: true }     a fix for something that is not in the list
    { ids, changes }             a fix, for one spend or a choice of spends
+   { ids, changes, new_entry }  the same, and it can also be added as a new spend
    { ids, delete: true }        a spend to delete */
 export function stepsFrom(data) {
-  const fixes = data.fixes.map((fix) => (fix.entry ? { ...fix, entry: newEntry(fix.entry) } : fix))
+  const fixes = data.fixes.map((fix) => ({
+    ...fix,
+    ...(fix.entry && { entry: newEntry(fix.entry) }),
+    ...(fix.new_entry && { new_entry: newEntry(fix.new_entry) }),
+  }))
   return [...fixes, ...data.entries.map((found) => ({ entry: newEntry(found) }))]
 }
 
@@ -38,8 +43,8 @@ export function recentChat(messages) {
       continue
     }
     const kind = message.asked ? 'asked' : message.isAnswer ? 'question' : 'change'
-    const lines = message.asked ? [{ text: `You asked: ${message.text}` }] : message.isAnswer
-      ? [{ text: `${shown(message.charts)}You answered: ${message.text}` }]
+    const lines = message.asked ? [{ text: `You asked: ${message.text}`, work: message.work ?? null }] : message.isAnswer
+      ? [{ text: `${shown(message.charts)}You answered: ${message.text}`, work: message.work ?? null }]
       : message.results.filter((one) => one.id && !one.undone).map(({ text, id }) => ({ text, id }))
     if (lines.length === 0) continue
     if (said) lines.unshift({ text: `The person said: ${said}` })

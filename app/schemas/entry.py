@@ -51,11 +51,18 @@ class Entry(BaseModel):
 class SavedSpend(Entry):
     id: str
 
+class Work(BaseModel):
+    """What is behind an answer. The phone keeps it with the chat and sends it back, so that a follow-up can use it."""
+    meaning: str = Field(max_length=1000)
+    result: dict  # everything that the code gave, not cut
+    plan: dict | None = None  # the plan, and what counted for it
+
 class ChatLine(BaseModel):
     """One line of what happened just before, and the spend it was about."""
     text: str = Field(max_length=500)
     id: str | None = None
     kind: str = "change"  # or "question" for an answer, or "asked" when the app asked them something
+    work: Work | None = None
 
 class Changes(Entry):
     add_amount: Decimal | None = None  # rupees more, or less than zero for a refund
