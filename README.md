@@ -6,6 +6,11 @@ Built for the **Sarvam Year-End Hackathon 2026**. Track: **Save More Money**.
 
 *Karchu vechha* means "expenses" in Kannada.
 
+<p align="center">
+  <img src="docs/chat-demo.gif" width="320" alt="The chat: a spoken question about food for each month, the steps that the app takes, and the answer with a chart">
+</p>
+<p align="center"><em>A spoken question, the steps, and the answer. Real speed, with a made-up list of spends.</em></p>
+
 ## The problem
 
 Many people in India stop writing down small spends, because typing each one into an app takes too long. And a list of amounts does not say much. Did ₹100 of that food buy 10 g of protein, or 100 g?
