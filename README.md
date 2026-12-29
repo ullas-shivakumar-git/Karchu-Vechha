@@ -30,6 +30,27 @@ Many people in India stop writing down small spends, because typing each one int
 
 You can speak **English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, Bengali, Gujarati, Punjabi or Odia**, also mixed in one sentence. When the app asks something, it asks aloud.
 
+### See your spends by time or by category
+
+Pick a month, then see each day or each category with its total. Tap one to see what is in it.
+
+<p align="center">
+  <img src="docs/spends-by-time.png" width="280" alt="Spends in December, with a total for each day">
+  &nbsp;&nbsp;
+  <img src="docs/spends-by-category.png" width="280" alt="Spends in December, with a total and a share for each category">
+</p>
+
+### Check nutrition in 11 languages
+
+Choose a language and tap **Check nutrition**. You get the protein and energy in your last 10 food spends, and what 10 g of protein cost you in each food. Code does the sums, so the numbers are the same in every language.
+
+<p align="center">
+  <img src="docs/nutrition-languages.png" width="280" alt="Buttons for English and 10 Indian languages, with Kannada chosen">
+  &nbsp;&nbsp;
+  <img src="docs/nutrition-answer.png" width="280" alt="The answer in Kannada: protein, energy and the price of 10 g of protein for each food">
+</p>
+<p align="center"><em>All four screenshots use a made-up list of spends.</em></p>
+
 ## How it uses Sarvam
 
 | Product | What it does here |

@@ -8,6 +8,7 @@ from app.services.sarvam_gateway import ask_prism
 from app.services.usda import search_foods
 
 CHOICES = 3  # matches from USDA that Prism chooses from
+HAS_WEIGHTS = 0.1  # of two good matches, take the one that says what one piece weighs
 
 SUGAR_NOTE = "WHO counts only free sugars, like added sugar, honey and juice. The USDA numbers also count the natural sugar in milk and fruit."
 
@@ -48,7 +49,8 @@ async def same_foods(names: list[str]) -> dict[str, dict]:
     )
     best = {}
     for key, (name, food) in pairs.items():
-        if chances[key] >= 0.5 and chances[key] > best.get(name, (0, None))[0]:
-            best[name] = (chances[key], food)
+        score = chances[key] + (HAS_WEIGHTS if food.get("measures") else 0)
+        if chances[key] >= 0.5 and score > best.get(name, (0, None))[0]:
+            best[name] = (score, food)
     return {name: food for name, (_, food) in best.items()}
 

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from app.harness.food_facts import SUGAR_NOTE, same_foods
 from app.harness.models import ToolError
-from app.harness.tools import count_of, grams_in_one, usual_measures
+from app.harness.tools import PIECES, count_of, grams_in_one, usual_measures
 from app.planner.meals import Part, split_meals
 from app.planner.web_numbers import FromWeb, Range, from_web
 from app.planner.work_out import MOST_NAMED, rupees
@@ -89,6 +89,10 @@ def grams_bought(part: Part, food: dict) -> Decimal | None:
     if (unit or drink) and exact:
         return part.quantity * Decimal(str(exact))
     spend = part.spend.model_copy(update={"quantity": part.quantity, "unit": part.unit})
+    word = part.name.lower().strip()
+    itself = next((food["measures"][f"1 {name}"] for name in (word, word.removesuffix("s"), word.removesuffix("es")) if f"1 {name}" in food["measures"]), None)
+    if unit in PIECES and itself:  # 12 eggs, and USDA has the weight of "1 egg"
+        return count_of(spend) * Decimal(str(itself))
     try:
         measures = usual_measures(food, [spend])
         grams, _ = grams_in_one(spend, food, measures[0] if len(measures) == 1 else None)

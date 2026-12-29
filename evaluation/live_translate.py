@@ -5,7 +5,12 @@ from app.harness.judge import LANGUAGES
 from app.services.sarvam_gateway import chat
 
 FILE = pathlib.Path("app/prompts/sentences.json")
-NEW = {"how_much": "How much did you get each time of: {foods}? For example 2 pieces, 1 plate or 200 g. If you know the kind, say that too.", "what_in": "What was in this: {foods}?", "approximate": "Got from the internet. These are approximations."}
+NEW = {
+    "protein_total": "Your money bought about {protein} of protein and {energy} of energy in these foods.",
+    "protein_cost": "{money} for every 10 g of protein",
+    "left_out": "Not counted, because the weight or the food is not known: {foods}",
+    "no_weights": "I do not know the weight of any of these foods, so I cannot say what is in them.",
+}
 
 KEEP = "Keep every {word} in curly brackets exactly as it is. "
 

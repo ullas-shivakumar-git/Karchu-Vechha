@@ -111,8 +111,8 @@ async def run_loop(messages: list[dict], tools: list[str], spends: list[Spend], 
     return None
 
 
-async def run_harness(spends: list[Spend], language: str, prompt: str = "nutrition") -> str | None:
-    """The nutrition agent. It looks at a few spends and says what the money bought."""
+async def run_harness(spends: list[Spend], language: str, prompt: str = "summary") -> str | None:
+    """The agent for the summary of a spend."""
     spend_list = []
     known = {10.0}
     for number, spend in enumerate(spends):
