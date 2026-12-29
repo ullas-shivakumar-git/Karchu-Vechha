@@ -128,9 +128,39 @@ evaluation/    offline tests, question sets and a made-up list of spends
 
 ## What is not perfect yet
 
-- Nutrition numbers from the web can change a little between two tries, and take 15 to 25 seconds.
-- Sometimes it asks a second time for something that you already said.
-- It does not always say whether spending goes up or down correctly.
+This was built in a few days. It works, but it still makes mistakes.
+
+**How often is it right?** I spoke 72 messages to the newest version, many of them tricky, and graded every answer by hand:
+
+| Result | Messages |
+|---|---|
+| Right | 33 |
+| Partly right | 15 |
+| Wrong | 13 |
+| The words made no sense, and it handled that well | 7 |
+| The words made no sense, and it did not handle that well | 4 |
+
+So of the 61 messages that made sense, 33 (54%) were fully right and 15 (25%) partly right. When it got stuck, I asked again, and each try counts. Some messages were not about spending at all, such as asking for Python code.
+
+**What goes wrong**
+
+- **The sum can be right for the wrong question.** Code does the adding, but the model decides what to add. Asked in Hindi about food ("खाने पर"), it may count only eating out. Open "What I counted" to check.
+- **The checks can miss a wrong sentence.** Code refuses a number that no step worked out. But a real number can still be used wrongly. Once it said that monthly food spending went up to ₹7,068, when the highest month was ₹7,265.
+- **Trends and comparisons are weak.** It called spending "increasing" when the first month had only 3 days of data.
+- **It can ask the same thing again,** even after you reply "yes" or "both".
+- **One message, one job.** If you change a price and ask a question in the same message, it can miss the change.
+
+**Nutrition is approximate**
+
+- Food without a known weight is left out. In the made-up test list, that was 57 of 261 food purchases.
+- USDA is a US database, so Indian dishes are often missing. Then the app uses web pages.
+- It shows what the money bought, not what a person ate. It is not medical advice.
+
+**Speed, cost and privacy**
+
+- A typical answer takes about 3 seconds, and 9 out of 10 came within 8 seconds on the last day of testing. A nutrition question can take more than 20 seconds.
+- There is no spending limit on the Sarvam key yet, so do not put this online with your own key without adding one.
+- Your list is saved only in your browser. But to answer, your voice and the spends it needs go to the server and to Sarvam, and food names go to USDA and web search.
 
 ## Author
 
