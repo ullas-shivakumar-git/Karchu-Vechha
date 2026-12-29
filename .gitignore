@@ -37,6 +37,10 @@ SARVAM_CREDITS.md
 # Docs: only the recording for the README is public. The rest is old test logs
 docs/*
 !docs/chat-demo.gif
+!docs/spends-by-time.png
+!docs/spends-by-category.png
+!docs/nutrition-languages.png
+!docs/nutrition-answer.png
 
 # An early test that no longer runs, and its samples
 tests/
@@ -45,3 +49,6 @@ tests/
 frontend/README.md
 frontend/public/icons.svg
 frontend/src/assets/
+
+# A test page for made-up spends, only on this computer
+frontend/dev/
