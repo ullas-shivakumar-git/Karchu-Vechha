@@ -6,7 +6,7 @@ Built for the Sarvam Year-End Hackathon, Save More Money track.
 - The plan changed on December 27, 2026: price news was removed. The old design document and `docs/architecture.html` still describe it, so do not follow them for features.
 - Deadline: 12 AM IST on December 30, 2026. December 29 is the last full day. Our own target is 6 PM on December 29.
 
-## Track Sarvam credits (most important rule)
+## Track Sarvam credits
 
 We get **1,000 credits for the whole hackathon**. Building, testing, the demo and judges all share them.
 Sarvam documents no balance API, so we keep our own count in `SARVAM_CREDITS.md`.
