@@ -32,4 +32,16 @@ logs/
 
 # Kept on this computer only
 SARVAM_CREDITS.md
-docs/architecture.html
+.claude/settings.local.json
+
+# Docs: only the recording for the README is public. The rest is old test logs
+docs/*
+!docs/chat-demo.gif
+
+# An early test that no longer runs, and its samples
+tests/
+
+# Starter files from Vite that the page does not use
+frontend/README.md
+frontend/public/icons.svg
+frontend/src/assets/
